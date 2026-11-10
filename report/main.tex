@@ -1,0 +1,96 @@
+\documentclass[12pt]{article}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%% YOU PROBABLY DON"T NEED TO CHANGE ANYTHING HERE %%%%%%%%%%%%%%%%%%%
+\usepackage[numbers,sort]{natbib}
+\usepackage{amsfonts, amsmath} 
+\usepackage{graphicx}
+\usepackage{libertine} 
+\usepackage{fullpage}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks = true,
+    linkcolor = blue,
+    urlcolor  = blue,
+    citecolor = blue,
+    anchorcolor = blue}
+\urlstyle{same}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%
+% ===== DOCUMENT STARTS HERE =======
+% you do not have to modify anything above
+% if you do not wish to (but you indeed can0
+%
+\begin{document}
+
+\title{(Title of the Assignment)}
+\date{\today}
+\maketitle
+
+{\bf Group Composition:}
+\begin{enumerate}
+\item Student 1, Student ID 1, email 1
+\item Student 2, Student ID 2, email 2
+\item Student 3, Student ID 3, email 3
+\item Student 4, Student ID 4, email 4
+\end{enumerate}
+
+{\bf Github Repository:} \url{https://github.com/alexxthiery}
+
+%
+%
+\section{Introduction}
+This document briefly illustrates how you can use Latex to rapidly produce a scientific report. There are many resources online, for example \url{https://www.overleaf.com/learn/latex/Tutorials} With your NUS email, all your team members should be able to join a common Overleaf-project.\\
+
+Here is an example of formula $\int_0^\infty e^{-t} \, dt = 1$ and here is an example of displayed equation,
+\begin{align}
+\label{eq:proba}
+\text{(probability)} = \frac{1}{1 + \exp(-y_i \, \beta^\top x_i)}.
+\end{align}
+In the above equation $x_i \in \mathbb{R}^p$ is a vector, as well as $\beta \in \mathbb{R}^p$.
+This equation describes a logistic regression model. Equation \eqref{eq:proba} has been discussed in the lectures. The following equation
+\begin{align}
+\label{eq:second_eq}
+\iiint e^{-\frac{x^2+y^2+z^2}{2}} \, dx \, dy \, dz = -1
+\end{align}
+is also interesting. But unfortunately, Equation \eqref{eq:second_eq} is also obviously wrong.
+
+
+\subsection{How to include images}
+Indeed, it is extremely easy to display images. For example, have a look at the Figure \ref{fig:NUS}, it should look familiar.
+
+%
+% === EXAMPLE OF DISPLAYED IMAGES ===
+%
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{nus_logo.jpg}
+\caption{a nice plot}
+\label{fig:NUS}
+\centering
+\end{figure}
+
+
+
+\subsection{How to cite resources?}
+To cite references (eg. articles, book, etc..), it is also extremely easy. For example, a standard textbook describing convex optimization techniques is \cite{boyd2004convex}. You can have a look at \href{https://libguides.usask.ca/c.php?g=218034&p=1445751}{this} to see how to extract citations from Google Scholar and use it in your report. Bibtex is actually very easy to \href{https://www.overleaf.com/learn/latex/Bibliography_management_with_bibtex}{use}.
+
+
+\section{Conclusion}
+Write a brief conclusion here
+
+%
+% === BIBLIOGRAPHY =====
+% only if necessary. If your report does not cite any resource,
+% which may very well be the case for this assignment, you 
+% do not need to add a bibliography
+%
+%\clearpage
+\bibliographystyle{alpha}
+\bibliography{references}
+
+\end{document}

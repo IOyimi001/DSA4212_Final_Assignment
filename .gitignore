@@ -1,0 +1,21 @@
+# Local Python environment
+/.venv/
+
+# Python and Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# LaTeX build files
+/report/*.aux
+/report/*.log
+/report/*.out
+/report/*.toc
+/report/*.bbl
+/report/*.blg
+/report/*.fls
+/report/*.fdb_latexmk
+/report/*.synctex.gz
