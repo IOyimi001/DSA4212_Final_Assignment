@@ -1,0 +1,70 @@
+{
+  "optimizer": "bo",
+  "benchmark": "shifted_sphere",
+  "measurement_budget": 720,
+  "readings_per_candidate": 8,
+  "noise_family": "gaussian",
+  "noise_sd": 0.031905,
+  "search_seed": 1175536772,
+  "noise_seed": 311020089,
+  "initial_points": [
+    [
+      -0.08084231309094259,
+      0.8047033196860673
+    ],
+    [
+      0.4517994035910349,
+      0.1904685885304438
+    ],
+    [
+      0.34399439060432524,
+      -0.45886073919816295
+    ],
+    [
+      -0.4478206337390198,
+      0.7109032982904673
+    ],
+    [
+      -0.8394405055924767,
+      -0.31990390298162974
+    ],
+    [
+      -0.2406213047940995,
+      -0.7647140338259046
+    ]
+  ],
+  "first_readings": [
+    1.4034784426351152,
+    0.2261596870498212,
+    0.010248104740009999,
+    1.7645110601095009,
+    1.5583734028753844,
+    0.6266053239945422
+  ],
+  "optimizer_settings": {
+    "initial_length_scale": 0.15,
+    "length_scale_bounds": [
+      0.02,
+      2.0
+    ],
+    "initial_signal_variance": 1.0,
+    "signal_variance_bounds": [
+      0.05,
+      100
+    ],
+    "search_starts": 10,
+    "duplicate_tolerance": 0.0001,
+    "jitter": 1e-10
+  },
+  "recommendation_rules": [
+    "best_measured",
+    "best_visited_gp_mean",
+    "best_domain_gp_mean"
+  ],
+  "elapsed_seconds": 2.9585550000192598,
+  "replicate_id": 8,
+  "master_seed": 4212,
+  "start_seed": 1058923983,
+  "first_noise_seed": 3854373825,
+  "noise_level": "low"
+}

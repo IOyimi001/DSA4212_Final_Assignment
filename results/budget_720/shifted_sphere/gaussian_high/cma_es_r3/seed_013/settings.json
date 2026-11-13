@@ -1,0 +1,63 @@
+{
+  "optimizer": "cma_es",
+  "benchmark": "shifted_sphere",
+  "measurement_budget": 720,
+  "readings_per_candidate": 3,
+  "noise_family": "gaussian",
+  "noise_sd": 0.12762,
+  "search_seed": 3551221414,
+  "noise_seed": 2543366483,
+  "initial_center": [
+    -0.7314636386056512,
+    0.06494345998357298
+  ],
+  "initial_points": [
+    [
+      -0.7018134591786148,
+      -0.49700491118604706
+    ],
+    [
+      -0.7703366438078828,
+      -0.5057312649506503
+    ],
+    [
+      -0.6676640438415464,
+      -0.2902128507984672
+    ],
+    [
+      -0.8514260381557524,
+      0.6114248123968917
+    ],
+    [
+      -0.3893622560716384,
+      -0.4496760818048483
+    ],
+    [
+      -0.3698764566493574,
+      -0.35442601801484624
+    ]
+  ],
+  "first_readings": [
+    1.0481608704494325,
+    1.3825130457867034,
+    1.2611364833280614,
+    2.3861154217106106,
+    0.5728971937299204,
+    0.580704206944321
+  ],
+  "optimizer_settings": {
+    "population_size": 6,
+    "initial_step_fraction": 0.3
+  },
+  "recommendation_rules": [
+    "best_measured",
+    "best_in_generation",
+    "updated_center"
+  ],
+  "elapsed_seconds": 0.010454332921653986,
+  "replicate_id": 13,
+  "master_seed": 4212,
+  "start_seed": 458071977,
+  "first_noise_seed": 2357528059,
+  "noise_level": "high"
+}

@@ -21,16 +21,21 @@ from src.results import load_run, save_run
 # ----- Experiment settings -----
 
 benchmarks = ("shifted_sphere", "six_hump_camel")
-noise_family = "gaussian"           # "gaussian" or "student_t"
-noise_level = "high"                # Use "zero" for the shared noise-free control.
+# Each condition specifies the error family, noise level and BO signal-variance caps.
+high_gaussian = (("gaussian", "high", (100, 20)),)
+remaining_conditions = (
+    ("gaussian", "low", (100,)),
+    ("student_t", "high", (100,)),
+    ("student_t", "low", (100,)),
+    ("gaussian", "zero", (100,)),  # One shared control with zero measurement noise.
+)
 measurement_budget = 720            # Both 360 and 720 are complete updates at every r below.
-repeat_counts = (1, 2, 3, 4, 5, 6, 10)
+repeat_counts = (1, 2, 3, 4, 5, 6, 10, 12)
 replicate_ids = range(1, 21)        # Matched replicates 001–020; reuse completed runs.
 master_seed = 4212
 results_dir = project_root / "results"
 
 bo_settings = BOSettings()
-bo_caps = (100, 20)                 # Main choice for this campaign, then the matched comparator.
 cma_settings = CMASettings()
 n_initial_bo = 6
 
@@ -88,16 +93,16 @@ def check_run(result, budget, repeats):
 
 # ----- Run the selected comparisons -----
 
-def run_comparison(budget, output_dir, counts=None):
+def run_comparison(budget, output_dir, counts=None, conditions=high_gaussian):
     if counts is None:
         counts = repeat_counts
-    for benchmark in benchmarks:
-        run_benchmark(benchmark, budget, output_dir, counts)
+    for family, level, caps in conditions:
+        for benchmark in benchmarks:
+            run_benchmark(benchmark, budget, output_dir, counts, family, level, caps)
 
 
-def run_benchmark(benchmark, budget, output_dir, counts):
+def run_benchmark(benchmark, budget, output_dir, counts, family, noise_level, bo_caps):
     noise_sd = noise_levels[benchmark][noise_level]
-    family = "gaussian" if noise_level == "zero" else noise_family
     condition = "noise_free" if noise_level == "zero" else f"{family}_{noise_level}"
     relative_group = Path(f"budget_{budget}") / benchmark / condition
     group_dir = Path(output_dir) / relative_group
@@ -156,5 +161,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--budget", type=int, default=measurement_budget)
     parser.add_argument("--repeats", type=int, nargs="+", default=repeat_counts)
+    noise_group = parser.add_mutually_exclusive_group()
+    noise_group.add_argument("--remaining-noise", action="store_true",
+                            help="Run low Gaussian, both Student-t levels and the noise-free control at BO cap 100.")
+    noise_group.add_argument("--all-noise", action="store_true",
+                            help="Run all five noise conditions with CMA-ES and BO at cap 100.")
     args = parser.parse_args()
-    run_comparison(args.budget, results_dir, args.repeats)
+    conditions = remaining_conditions if args.remaining_noise else high_gaussian
+    if args.all_noise:
+        conditions = (("gaussian", "high", (100,)),) + remaining_conditions
+    run_comparison(args.budget, results_dir, args.repeats, conditions)

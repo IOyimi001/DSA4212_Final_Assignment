@@ -4,11 +4,25 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%% YOU PROBABLY DON"T NEED TO CHANGE ANYTHING HERE %%%%%%%%%%%%%%%%%%%
 \usepackage[numbers,sort]{natbib}
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{2pt plus 1pt}
 \usepackage{amsfonts, amsmath} 
 \usepackage{graphicx}
+\usepackage{placeins}
+\usepackage[font=small,skip=5pt]{caption}
+\renewcommand{\floatpagefraction}{.85}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.08}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\usepackage{enumitem}
+\newlist{recommendations}{enumerate}{1}
+\setlist[recommendations]{label=\arabic*., leftmargin=1.65em, labelsep=0.45em,
+  topsep=2pt, itemsep=2pt, parsep=0pt, partopsep=0pt}
 \usepackage{libertine} 
 \usepackage{fullpage}
 \usepackage{hyperref}
+\newcommand{\doi}[1]{doi: \href{https://doi.org/#1}{\nolinkurl{#1}}}
 \hypersetup{
     colorlinks = true,
     linkcolor = blue,
@@ -25,72 +39,231 @@
 % you do not have to modify anything above
 % if you do not wish to (but you indeed can0
 %
+\graphicspath{{figures/}}
+\newcommand{\reportplot}[1]{\includegraphics[width=0.9\linewidth]{#1}}
+
 \begin{document}
 
-\title{(Title of the Assignment)}
-\date{\today}
+\title{Repeating measurements or exploring new locations\\
+{\large Bayesian optimisation and CMA-ES under a fixed budget}}
+\author{Wu Yuxin \quad A0288006A}
+\date{}
 \maketitle
 
-{\bf Group Composition:}
-\begin{enumerate}
-\item Student 1, Student ID 1, email 1
-\item Student 2, Student ID 2, email 2
-\item Student 3, Student ID 3, email 3
-\item Student 4, Student ID 4, email 4
-\end{enumerate}
+\noindent\textbf{Repository}\quad
+\url{https://github.com/IOyimi001/DSA4212_Final_Assignment}
 
-{\bf Github Repository:} \url{https://github.com/alexxthiery}
-
-%
-%
 \section{Introduction}
-This document briefly illustrates how you can use Latex to rapidly produce a scientific report. There are many resources online, for example \url{https://www.overleaf.com/learn/latex/Tutorials} With your NUS email, all your team members should be able to join a common Overleaf-project.\\
 
-Here is an example of formula $\int_0^\infty e^{-t} \, dt = 1$ and here is an example of displayed equation,
-\begin{align}
-\label{eq:proba}
-\text{(probability)} = \frac{1}{1 + \exp(-y_i \, \beta^\top x_i)}.
-\end{align}
-In the above equation $x_i \in \mathbb{R}^p$ is a vector, as well as $\beta \in \mathbb{R}^p$.
-This equation describes a logistic regression model. Equation \eqref{eq:proba} has been discussed in the lectures. The following equation
-\begin{align}
-\label{eq:second_eq}
-\iiint e^{-\frac{x^2+y^2+z^2}{2}} \, dx \, dy \, dz = -1
-\end{align}
-is also interesting. But unfortunately, Equation \eqref{eq:second_eq} is also obviously wrong.
+When measurements are noisy, a promising location can be difficult to recognise from a single reading. Averaging repeated readings gives a more precise estimate of its loss. With a fixed measurement budget, however, each repeat leaves one fewer opportunity to explore somewhere new. In this study, I compare Bayesian optimisation (BO) and the covariance matrix adaptation evolution strategy (CMA-ES) under this constraint. For each method, I examine when spending measurements on repeats leads to a better final recommendation.
 
+The two methods use these readings differently. BO fits a Gaussian process to the measurements collected so far. A reading at a new location can therefore also help estimate the loss at nearby points~\citep{frazier2018}. CMA-ES samples a population of candidates in each generation and ranks them by their measured losses. The highest-ranked candidates guide where the next generation is sampled~\citep{hansen2016}. Averaging can make these rankings more reliable, but it also reduces the number of generations available to refine the search~\citep{wanglu2026}.
 
-\subsection{How to include images}
-Indeed, it is extremely easy to display images. For example, have a look at the Figure \ref{fig:NUS}, it should look familiar.
+Whether repetition is worthwhile depends on how difficult it is to distinguish good candidates and how much can be gained by exploring more locations. I vary the noise level and compare Gaussian errors with heavier-tailed errors of equal variance to examine when averaging is most useful. To study the cost of giving up new locations, I compare the shifted sphere, which has a single basin, with the six-hump camel, which has several basins. I then compare different ways of choosing a final point from the same search history. The known objective lets me distinguish finding a good location from recognising it when choosing what to return.
 
-%
-% === EXAMPLE OF DISPLAYED IMAGES ===
-%
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.7\textwidth]{nus_logo.jpg}
-\caption{a nice plot}
-\label{fig:NUS}
-\centering
+\section{Methods}
+\subsection{Experimental settings}
+\label{sec:experimental-settings}
+
+\noindent\textbf{Benchmarks.}
+I chose two benchmarks to compare the cost of exploring fewer locations on a landscape with a single basin and one with several basins. Both are two-dimensional, so I could trace each search on the true loss contours.
+
+\noindent For the \emph{shifted sphere}~\citep{cocoSphere}, I used \(f(x_1,x_2)=(x_1-0.4)^2+(x_2+0.3)^2\) on \([-1,1]^2\), with a unique minimum of zero at \((0.4,-0.3)\).
+
+\noindent The \emph{six-hump camel} has six local minima on \([-3,3]\times[-2,2]\). Two of these six minima attain the same global minimum value of approximately \(-1.03163\), so either location is an equally good solution~\citep{sfuCamel}.
+
+\smallskip\noindent\textbf{Noise levels.}
+Each reading was the true loss plus an independent, zero-mean error, \(y=f(x)+\varepsilon\). To define low and high noise, I needed a scale for each benchmark. \citet{picheny2013} set their noise levels as fractions of the standard deviation of the objective over its domain. My interest was in how easily noise could obscure the difference between two promising candidates, so I used the spread near the low end of the loss values.
+
+I evaluated each function at the cell centres of a uniform \(400\times400\) grid and defined the reference gap \(\Delta\) as the difference between the 10th and 5th percentiles of the losses. I set the standard deviation \(\sigma\) of a single reading to \(0.5\Delta\) and \(2\Delta\) for low and high noise, respectively.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\hline
+Benchmark & Reference gap \(\Delta\) & Low noise (\(\sigma=0.5\Delta\)) & High noise (\(\sigma=2\Delta\)) \\
+\hline
+Shifted sphere & 0.0638 & 0.0319 & 0.1276 \\
+Six-hump camel & 0.4596 & 0.2298 & 0.9191 \\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent\textbf{Noise distributions.}
+At each noise level, I compared Gaussian errors with Student's \(t_5\) errors. The latter produce occasional extreme readings more often. To give both distributions the same standard deviation \(\sigma\), I drew Gaussian errors from \(\mathcal{N}(0,\sigma^2)\) and multiplied standard \(t_5\) draws by \(\sigma\sqrt{3/5}\)~\citep{nistStudentT}. I kept the optimiser settings fixed across distributions. In the noise-free control, every repeat gave the same loss and used a measurement that could have been spent exploring a new location.
+
+\subsection{Budget and search}
+\label{sec:budget-search}
+
+I compared the two methods after 360 measurements, counting every reading from the first candidate onwards. Within a run, I took \(r\) readings at each candidate location and used their mean as its measured loss. The first reading evaluates a new candidate and the remaining \(r-1\) are repeats. Moving from \(r=3\) to \(r=12\), for example, reduces the number of locations either method can explore from 120 to 30. For CMA-ES this also reduces the number of generations from 20 to 5.
+
+\begin{center}
+\begin{tabular}{lrrrrrrrr}
+\hline
+Readings per candidate, \(r\) & 1 & 2 & 3 & 4 & 5 & 6 & 10 & 12 \\
+\hline
+Budget spent on repeats (\%) & 0 & 50 & 66.7 & 75 & 80 & 83.3 & 90 & 91.7 \\
+Candidate locations & 360 & 180 & 120 & 90 & 72 & 60 & 36 & 30 \\
+Complete CMA-ES generations & 60 & 30 & 20 & 15 & 12 & 10 & 6 & 5 \\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent\textbf{BO.}
+I drew 6 initial locations uniformly from the domain to match the size of the first CMA-ES population. BO then proposed one new location at a time. I fitted a Gaussian process with a Mat\'ern-\(5/2\) kernel to the mean loss at each visited location, using a Gaussian observation model for both noise distributions. The observation variance of each mean was \(\sigma^2/r\) in the original loss units. I refitted the model after each new location, with the signal variance capped at 100 on standardised losses. I used a noisy-data heuristic for expected improvement~\citep[Secs.~4.1 and 5]{frazier2018}. The reference was the lowest GP mean among visited points. At each proposed location, the GP mean and posterior standard deviation of the underlying loss determine the expected gain below this reference. I chose the next location by maximising this quantity over the domain.
+
+\smallskip\noindent\textbf{CMA-ES.}
+I used the default population size \(\lambda=4+\lfloor 3\ln d\rfloor\) for \(d\) dimensions~\citep[Eq.~48]{hansen2016}, giving 6 candidates per generation for \(d=2\). I drew the initial centre uniformly from the domain and sampled the first population from a Gaussian around this centre. The initial standard deviation along each coordinate was 30\% of its domain width. At each generation, CMA-ES ranked the 6 candidates by their measured losses and updated its sampling distribution. I redrew any candidate outside the domain before taking a measurement.
+
+\smallskip\noindent\textbf{Starting conditions.}
+For each method and noise condition, I ran every allocation from the same 20 sets of starting points. Runs starting from the same set shared all 6 initial locations and the first reading at each location. Subsequent sampling and measurement errors used separate random seeds for each allocation. For the budget extension, I followed the same searches from 360 to 720 measurements with \(r\) held fixed.
+
+\subsection{Recommendation rules}
+\label{sec:recommendation-rules}
+
+For the main allocation comparison, I used the \emph{best measured} rule for both optimisers. It selects the visited point with the lowest average measured loss over the entire search. To examine how the final choice affected performance, I applied all three rules for each method to the same candidates and readings.
+
+\smallskip\noindent\textbf{BO}
+\begin{recommendations}
+\item \emph{Best measured.} Use the shared rule above.
+\item \emph{GP, visited points.} Choose the visited point with the lowest final GP posterior mean~\citep[Sec.~5]{frazier2018}.
+\item \emph{GP, whole domain.} Minimise the same posterior mean over the entire domain. The recommended point can be unvisited~\citep[Sec.~4.2]{frazier2018}.
+\end{recommendations}
+
+\smallskip\noindent\textbf{CMA-ES}
+\begin{recommendations}
+\item \emph{Best measured.} Use the shared rule above.
+\item \emph{Last winner.} Choose the candidate with the lowest average measured loss in the final generation~\citep[Appendix~C, line~105]{hansen2016}.
+\item \emph{Updated centre.} Return the centre after the final update. It is a weighted average of the highest-ranked candidates in that generation and can lie between measured points~\citep[Appendix~C, lines~59--60, 105--107]{hansen2016}.
+\end{recommendations}
+
+\subsection{Performance evaluation}
+\label{sec:performance-evaluation}
+
+I scored each recommended point \(\hat{x}\) by its simple regret, \(f(\hat{x})-f^\star\), using the noise-free loss \(f\) and its known minimum value \(f^\star\)~\citep[Sec.~2.2]{astete2016regret}. Lower regret is better. For rules that return a visited point, I also checked whether the search had visited a better one. The difference in true loss measures how much was lost in the final choice.
+
+I summarised regret across the 20 runs in each setting using the median and the 25th and 75th percentiles.
+
+\section{Results}
+\subsection{Repeating measurements under high noise}
+\label{sec:one-vs-three}
+
+Under high Gaussian noise, both methods achieved lower median regret on both benchmarks with 3 readings per candidate than with 1, even though they could explore only 120 locations instead of 360. On the six-hump camel, median regret for CMA-ES fell from \(0.223\) to \(0.094\). Across individual runs, CMA-ES returned a better point with 3 readings in 13 of the 20 comparisons (Fig.~\ref{fig:paired-readings}). The gain at 3 readings leaves open how much further repetition is worthwhile.
+
+\begin{figure}[htbp]
+    \centering
+    \reportplot{paired_one_vs_three.pdf}
+    \caption{Change in final simple regret under high Gaussian noise using the best-measured rule. Each dot compares two runs that began at the same 6 locations, one using 1 reading per candidate and the other using 3. Values above zero (\(R_{1}-R_{3}>0\)) favour 3 readings. Boxes span the middle 50\% of the differences, with a line at the median. The panels use different vertical scales.}
+    \label{fig:paired-readings}
 \end{figure}
 
+\subsection{How far to repeat}
+\label{sec:allocation-curves}
 
+Most curves reached their lowest point with moderate repetition. Across the 16 noisy combinations of method, benchmark and noise condition, 13 had their lowest median regret at 3 to 5 readings per candidate, as shown in Fig.~\ref{fig:allocation-curves}. Repeating was more often worthwhile at high noise, where a single reading could give a poor estimate of a candidate's loss. Changing the noise distribution had a less consistent effect. For BO on the low-noise sphere, 1 reading gave the lowest median under Gaussian noise, yet every repeated allocation improved on 1 reading under Student's \(t_5\) noise of the same variance.
 
-\subsection{How to cite resources?}
-To cite references (eg. articles, book, etc..), it is also extremely easy. For example, a standard textbook describing convex optimization techniques is \cite{boyd2004convex}. You can have a look at \href{https://libguides.usask.ca/c.php?g=218034&p=1445751}{this} to see how to extract citations from Google Scholar and use it in your report. Bibtex is actually very easy to \href{https://www.overleaf.com/learn/latex/Bibliography_management_with_bibtex}{use}.
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{allocation_curves.pdf}
+    \caption{Median final simple regret across 20 runs at 360 measurements using the best-measured rule. Each panel shows one method on one benchmark. Dashed and solid lines denote low and high noise, respectively. The two methods share a logarithmic regret scale within each benchmark.}
+    \label{fig:allocation-curves}
+\end{figure}
 
+Across both benchmarks, BO generally achieved lower median regret than CMA-ES under noise. On the camel, BO was also less sensitive to heavy repetition. Moving from 3 to 12 readings raised median regret more for CMA-ES than for BO under all four noise conditions. Under low Gaussian noise, for example, median regret rose roughly fourfold for BO and fifteenfold for CMA-ES. One possible reason is that CMA-ES had only 5 generations to find and refine a promising region among the camel's competing basins.
 
-\section{Conclusion}
-Write a brief conclusion here
+Individual runs show why a dip in the median deserves a closer look (Fig.~\ref{fig:camel-spread}). On the high-Gaussian camel, increasing from 10 to 12 readings lowered the CMA-ES median, but the middle half of its runs covered a wider range of regret. CMA-ES returned a better point in 12 of the 20 comparisons and a worse point in the other 8. BO's runs were more tightly grouped in absolute regret across these allocations. These allocation curves use the best-measured rule throughout. Section~\ref{sec:rule-comparison} examines whether the same allocations work well when the final point is chosen differently.
 
-%
-% === BIBLIOGRAPHY =====
-% only if necessary. If your report does not cite any resource,
-% which may very well be the case for this assignment, you 
-% do not need to add a bibliography
-%
-%\clearpage
-\bibliographystyle{alpha}
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{camel_allocation_spread.pdf}
+    \caption{Run-to-run variation on the six-hump camel under high Gaussian noise. Lines show medians and shading covers the middle 50\% of the 20 runs. Boxes show the same quartiles at \(r=3,10,12\), with one dot per run. Both panels use the same linear regret scale.}
+    \label{fig:camel-spread}
+\end{figure}
+
+\subsection{Effect of the recommendation rule}
+\label{sec:rule-comparison}
+
+Under high Gaussian noise, moderate repetition still worked well when I changed the recommendation rule (Fig.~\ref{fig:rule-comparison}). On the camel, 3 readings gave the lowest median regret for every rule of both methods. Yet the rule mattered greatly under heavy repetition. At 12 readings, returning the final CMA-ES centre gave more than four times the median regret of returning the best-measured point from the same searches.
+
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{recommendation_rules.pdf}
+    \caption{Median final simple regret under high Gaussian noise at 360 measurements. At each repeat count, I applied all three rules to the same 20 searches for each method. Panels in each row share a logarithmic regret scale.}
+    \label{fig:rule-comparison}
+\end{figure}
+
+For BO on the sphere, both GP rules gave lower median regret than the best-measured rule at every repeat count. Using the GP also reduced the gain from taking 3 readings instead of 1. Even with a single reading per point, the model could draw on measurements at nearby locations. On the camel, either GP rule roughly halved median regret at 3 readings. By 12 readings, the visited-point GP rule and the best-measured rule chose the same point in 19 of 20 runs. Allowing the GP to choose anywhere in the domain then gave the highest median regret of the three rules.
+
+One sphere run illustrates how the GP could recognise a better point (Fig.~\ref{fig:sphere-gp-choice}). The lowest reading fell well below the sphere's true minimum of zero. Another visited point had a positive reading, yet lay closer to the true minimum. The GP underestimated both losses but ranked these two points correctly. Using its ranking improved the recommendation in 15 of the 20 one-reading runs. On the camel, BO's lower regret could also reflect the locations it reached during search. Section~\ref{sec:camel-search} examines how good those locations were before either method chose its final point.
+
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{sphere_gp_recommendations.pdf}
+    \caption{Two recommendations from one BO search on the shifted sphere under high Gaussian noise (\(r=1\), seed 007). Grey dots mark visited points. Solid and dashed contours show the same loss increases above the true minimum and the minimum fitted GP mean on the grid, respectively. For the point selected by each rule, the table shows the noisy reading, the fitted GP mean and the true loss. I chose this run because it shows a typical benefit from using the GP to select the final point.}
+    \label{fig:sphere-gp-choice}
+\end{figure}
+
+\FloatBarrier
+\subsection{Search and final choice on the noisy camel}
+\label{sec:camel-search}
+
+After each search, I identified its \emph{best visit} by evaluating the true loss \(f(x)\) at every sampled location. With 3 readings per candidate, both methods rarely returned their best visit. With 12 readings, both usually did, yet BO had typically visited a better point by the time the budget ran out (Fig.~\ref{fig:camel-search}a). This advantage emerged during the search. CMA-ES led after each method had visited 6 locations, but BO was ahead after 18 (Fig.~\ref{fig:camel-search}b).
+
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{camel_search_and_selection.pdf}
+    \caption{Search and recommendation on the six-hump camel under high Gaussian noise. In (a), open circles show median regret across 20 runs for the best visit. Filled circles show the median for the point returned by BO's visited-point GP rule or CMA-ES's best-measured rule. In (b), each marker gives the median best regret so far after another 6 locations, one CMA-ES generation. With 12 readings per candidate, the median regret of each run's best visit was \(0.192\) for CMA-ES and \(0.041\) for BO. The difference was \(0.151\) (95\% bootstrap interval for this difference, \(0.051\) to \(0.376\)).}
+    \label{fig:camel-search}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{camel_search_trajectories.pdf}
+    \caption{Two searches at \(r=12\), chosen for a best visit close to their method's median after 30 locations (BO seed 009, CMA-ES seed 015). Coloured dots mark locations sampled since the previous snapshot and grey dots show earlier visits. The ring marks the sampled point with the lowest true loss \(f(x)\) up to that snapshot. Stars mark the two global minima on the true loss contours. The orange path traces the CMA-ES centre up to each snapshot.}
+    \label{fig:camel-paths}
+\end{figure}
+
+BO more often improved on an already promising visit. Among searches whose first 18 visits included a point better than every nonglobal minimum, 14 of 16 BO runs improved further in their remaining 12 visits, compared with 8 of 13 CMA-ES runs. In the BO example, one of the first 18 visits was near the lower global minimum, and a later visit came closer (Fig.~\ref{fig:camel-paths}). The CMA-ES run sampled its best point near the upper minimum in its last generation, while its centre was still some distance away. BO could use each new location to choose the next one. CMA-ES could redirect its sampling only after evaluating another 6 locations. Five generations may therefore have left too few opportunities to refine a promising region.
+
+\subsection{Sensitivity checks}
+\label{sec:sensitivity}
+
+\noindent\textbf{Measurement budget.}
+Doubling the budget narrowed the gap between moderate and heavy repetition for CMA-ES on the noisy camel (Fig.~\ref{fig:budget-extension}). At \(r=12\), centre regret fell in 16 of 20 searches. Each gained 30 more locations and five more centre updates, so their effects cannot be separated. At \(r=3\), median centre regret changed little and remained lower at 720 measurements.
+
+\begin{figure}[!htbp]
+    \centering
+    \reportplot{budget_extension.pdf}
+    \caption{CMA-ES centre regret on the six-hump camel under high Gaussian noise. Panel (a) shows medians for the same 20 searches at 360 and 720 measurements. In (b), positive values indicate that a run's centre improved. Boxes show the median and middle 50\% of changes.}
+    \label{fig:budget-extension}
+\end{figure}
+
+\noindent\textbf{GP signal variance.}
+I initially capped the GP signal variance at 20, the upper bound TuRBO used for its local GPs~\citep[Appendix C]{eriksson2019}. My pilot fits often reached this bound. As a quick sensitivity check, I compared final GP fits at caps 20, 100 and 400 using the same pilot observations. For each fit, I selected the point with the lowest GP mean over the whole domain and scored it using the true loss. Raising the cap from 20 to 100 reduced median regret more than raising it from 100 to 400 at every pilot allocation (Table~\ref{tab:cap-refit}). At 5 readings, the first increase reduced regret by \(0.018\) and the second by only \(0.0002\). Given these diminishing gains, I kept 100 for the main searches and ended the sensitivity check at 400.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Median regret for BO's whole-domain GP rule on the six-hump camel under high Gaussian noise (180 measurements, 20 runs per allocation). The observations came from searches run at cap 100.}
+    \label{tab:cap-refit}
+    \begin{tabular}{lrrrr}
+        \hline
+        Signal-variance cap & \(r=1\) & \(r=2\) & \(r=3\) & \(r=5\) \\
+        \hline
+        20  & 0.07160 & 0.05928 & 0.05903 & 0.07490 \\
+        100 & 0.06438 & 0.05480 & 0.05222 & 0.05692 \\
+        400 & 0.06217 & 0.05226 & 0.05190 & 0.05673 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Summary}
+\label{sec:discussion}
+
+\noindent\textbf{Conclusion.} Moderate repetition generally gave both methods better recommendations under noise. The cost of repeating too often was clearest for CMA-ES on the six-hump camel. With fewer generations, CMA-ES often recognised its best candidate but had less opportunity to find a better one. BO generally reached lower regret and was less sensitive to heavy repetition on this landscape.
+
+\smallskip\noindent\textbf{Discussion on the choice of budget.} I fixed the number of objective evaluations to study how each method should divide its available measurements between new locations and repeat readings. For a practitioner choosing between BO and CMA-ES under a time limit, elapsed time would be the more relevant budget. The two methods can complete different numbers of evaluations in the same time.
+
+\bibliographystyle{unsrtnat}
 \bibliography{references}
 
 \end{document}
